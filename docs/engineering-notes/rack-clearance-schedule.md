@@ -33,6 +33,34 @@ python docs/examples/rack-clearance-schedule.py
 
 [Complete example](../examples/rack-clearance-schedule.py). The script is intended to be run as supplied.
 
+## Find the zero-gap boundary
+
+A schedule can have strictly increasing beam elevations and still fail the gap
+check. Keep the first beam fixed and move the second beam bottom through the
+first deck top. Paste this into Python 3 from the repository root. The existing
+recipe prints the baseline first and supplies the dimensions for the calculation.
+
+```python
+import runpy
+
+# (kommiBo) Vary the second elevation in memory and keep the source model intact.
+p = runpy.run_path("docs/examples/rack-clearance-schedule.py")["p"]
+first = p["LEVEL_ELEVATIONS"][0]
+deck_top = first + p["BEAM_HEIGHT"] + p["DECK_THICKNESS"]
+
+for second, expected_gap in [(1048, -47), (1095, 0), (1142, 47)]:
+    assert first < second
+    gap = second - deck_top
+    assert gap == expected_gap
+    print(second, gap, gap > 0)
+```
+
+All three elevations in millimeters exceed the first beam bottom at 900 mm.
+At 1048 mm the vertical ranges overlap by 47 mm. At 1095 mm the two elevations
+coincide. Only 1142 mm passes the recipe's strict positive-gap check. This
+calculation compares Z intervals alone. A physical interference check would
+also need the X and Y extents.
+
 ## Source anchors
 
 - [`FreeCAD_WHRackDesign/WarehouseRack3x3.py`: `LEVEL_ELEVATIONS`](../../FreeCAD_WHRackDesign/WarehouseRack3x3.py#L32).
